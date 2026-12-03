@@ -15,7 +15,7 @@
     padding: 16px;
     min-height: 100vh;
   }
-  h1 { font-size: 1.3rem; margin: 0 0 8px; }
+  h1 { font-size: 1.1rem; margin: 0 0 6px; }
   h2 { font-size: 1.1rem; margin: 12px 0 0; }
   button {
     width: 100%;
@@ -42,35 +42,36 @@
   }
   button.small.primary {
     flex: 1;
-    padding: 12px;
+    padding: 10px;
     font-size: 0.95rem;
     font-weight: 600;
     background: #3b82f6;
     color: white;
   }
   button.danger { background: #7f1d1d; color: #fff; }
-  .nav { display: flex; gap: 6px; margin: 0 0 12px; }
+  .nav { display: flex; gap: 6px; margin: 0 0 8px; }
   .nav button {
     width: auto;
     flex: 1;
     margin: 0;
-    padding: 12px;
-    font-size: 0.95rem;
+    padding: 9px;
+    font-size: 0.9rem;
     background: #1e293b;
     color: #94a3b8;
     border-radius: 10px;
   }
   .nav button.active { background: #3b82f6; color: white; }
   #status {
-    padding: 12px;
+    padding: 8px 10px;
     border-radius: 10px;
     background: #1e293b;
-    font-size: 0.95rem;
-    margin-bottom: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
     white-space: pre-wrap;
     word-break: break-word;
   }
-  #awakeState { font-size: 0.8rem; color: #94a3b8; margin: 0 2px 4px; }
+  #awakeState { font-size: 0.72rem; color: #94a3b8; margin: 0 2px 2px; }
+  #connectBtn { padding: 10px; font-size: 1rem; margin: 4px 0 6px; }
   .ok { color: #4ade80; }
   .err { color: #f87171; }
   .warn { color: #fbbf24; }
@@ -94,10 +95,10 @@
     font-variant-numeric: tabular-nums;
   }
   .chart-wrap {
-    margin-top: 16px;
+    margin-top: 8px;
     background: #1e293b;
     border-radius: 12px;
-    padding: 12px;
+    padding: 8px;
   }
   .chart-head {
     display: flex;
@@ -112,21 +113,23 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
-  #saveState { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 10px; }
-  .row-actions { display: flex; gap: 8px; margin-bottom: 10px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  #saveState { font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; }
+  .row-actions { display: flex; gap: 8px; margin-bottom: 6px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 6px; }
   .tabs button {
     width: auto;
     flex: 1;
     margin: 0;
-    padding: 10px 6px;
+    padding: 8px 6px;
     font-size: 0.85rem;
     background: #0f172a;
     color: #94a3b8;
     border-radius: 8px;
   }
   .tabs button.active { background: #3b82f6; color: white; }
-  canvas { width: 100%; height: 220px; display: block; }
+  canvas { width: 100%; height: 260px; display: block; }
+  #rowChart { height: 52vh; min-height: 300px; }
+  #detailChart { height: 42vh; min-height: 260px; }
   .item {
     background: #1e293b;
     border-radius: 12px;
@@ -139,6 +142,11 @@
   .empty { color: #94a3b8; padding: 24px 8px; text-align: center; }
   .actions { display: flex; gap: 8px; margin-top: 16px; }
   .cleanup { margin-bottom: 12px; }
+  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 4px 0 0; }
+  .tile { background: #1e293b; border-radius: 8px; padding: 4px 1px; text-align: center; min-width: 0; }
+  .tile .label { font-size: 0.55rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tile .value { font-size: 1.05rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile .sub { font-size: 0.55rem; color: #64748b; white-space: nowrap; }
   .diag-row { margin: 4px 0; }
   #diag {
     background: #0b1220;
@@ -187,23 +195,22 @@
 <section id="view-row">
   <div id="status">Not connected. Tap below to scan.</div>
   <div id="awakeState">Screen keep-awake: turns on when you connect</div>
-  <div class="diag-row"><button class="small" id="diagBtn">Check screen keep-awake</button></div>
+  <div class="diag-row" hidden><button class="small" id="diagBtn">Check screen keep-awake</button></div>
   <pre id="diag" hidden></pre>
   <video id="keepAliveVideo" muted loop playsinline src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALQEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggK67AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYgOeHeyt26LS5yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgibCBQLqBQJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYgOeHeyt26LS2fIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBFeeBAKO4gQAAgFADAJ0BKkAAQAAARwiFhYiFhIgCAgJ1qgIGxkFcMdITAFVYAP7/b1b/uDM+rscPNfEC3ACjloEAyADRAQAHEOwAGAAYWC/0AAiOgACjloEBkADRAQAHEOwAGAAYWC/0AAiOgACjloECWADRAQAHEOwAGAAYWC/0AAiOgACjloEDIADRAQAHEOwAGAAYWC/0AAiOgACjloED6ADRAQAHEOwAGAAYWC/0AAiOgACjloEEsADRAQAHEOwAGAAYWC/0AAiOgACjloEFeADRAQAHEBAUYABhYL/QACI6AACjloEGQADRAQAHEOwAGAAYWC/0AAiOgACjloEHCADRAQAHEOwAGAAYWC/0AAiOgAAcU7trkbuPs4EAt4r3gQHxggGf8IED"></video>
 
   <button id="connectBtn">Connect to Rower</button>
 
-  <div class="grid">
-    <div class="card"><div class="label">Stroke Rate</div><div class="value" id="strokeRate">--</div></div>
-    <div class="card"><div class="label">Distance (m)</div><div class="value" id="distance">--</div></div>
-    <div class="card"><div class="label">Pace /500m</div><div class="value" id="pace">--</div></div>
-    <div class="card"><div class="label">Power (W)</div><div class="value" id="power">--</div></div>
-    <div class="card"><div class="label">Calories</div><div class="value" id="calories">--</div></div>
-    <div class="card"><div class="label">Elapsed Time</div><div class="value" id="elapsed">--</div></div>
+  <div class="strip">
+    <div class="tile"><div class="label">Dist</div><div class="value" id="distance">0</div><div class="sub">m</div></div>
+    <div class="tile"><div class="label">Time</div><div class="value" id="elapsed">0:00</div><div class="sub">row</div></div>
+    <div class="tile"><div class="label">Pace</div><div class="value" id="pace">--</div><div class="sub" id="paceAvg">avg --</div></div>
+    <div class="tile"><div class="label">SPM</div><div class="value" id="strokeRate">--</div><div class="sub" id="strokeRateAvg">avg --</div></div>
+    <div class="tile"><div class="label">Watts</div><div class="value" id="power">--</div><div class="sub" id="powerAvg">avg --</div></div>
+    <div class="tile"><div class="label">Cal</div><div class="value" id="calories">0</div><div class="sub">kcal</div></div>
   </div>
 
   <div class="chart-wrap">
-    <div class="chart-head"><span class="title">Current Row</span></div>
     <div id="saveState">No row in progress</div>
     <div class="row-actions">
       <button class="small primary" id="finishBtn">Finish &amp; save</button>
@@ -360,8 +367,9 @@ function summarize(samples) {
   const nums = key => samples.map(s => s[key]).filter(v => v !== null && v !== undefined);
   const paces = nums('pace'), spms = nums('spm'), powers = nums('power');
   const dists = nums('distance'), cals = nums('calories');
-  const distance = dists.length ? Math.max(...dists) - Math.min(...dists) : 0;
-  const calories = cals.length ? Math.max(...cals) - Math.min(...cals) : 0;
+  const rowD = nums('distanceRow'), rowC = nums('caloriesRow');
+  const distance = rowD.length ? rowD[rowD.length - 1] : (dists.length ? Math.max(...dists) - Math.min(...dists) : 0);
+  const calories = rowC.length ? rowC[rowC.length - 1] : (cals.length ? Math.max(...cals) - Math.min(...cals) : 0);
   const duration = samples[samples.length - 1].t;
   return {
     duration,
@@ -395,6 +403,10 @@ async function saveDraft() {
       id: current.id,
       startedAt: current.startedAt,
       lastWall: current.lastWall,
+      distRel: current.distRel,
+      calRel: current.calRel,
+      prevDist: current.prevDist,
+      prevCal: current.prevCal,
       samples: current.samples
     });
   } catch (err) {
@@ -416,6 +428,7 @@ async function finishSession() {
     await dbDelete(DRAFT, 'current');   // the hidden backup goes away once saved
     setSaveState('Saved ✓ — see History');
     log('Row saved.');
+    resetRowDisplay();
   } catch (err) {
     log(`Save failed: ${err && err.message}`);
     if (!current) current = sess;       // keep the row so you can try again
@@ -430,7 +443,61 @@ async function discardSession() {
   current = null;
   try { await dbDelete(DRAFT, 'current'); } catch (e) {}
   setSaveState('Row discarded');
+  resetRowDisplay();
   rowChart.draw();
+}
+
+// The rower's own distance / calories keep counting from its last use, so the
+// display counts only what changes while THIS row is in progress.
+function accumulateRow(s) {
+  if (!current) return;
+  if (s.distance !== undefined) {
+    if (current.prevDist === null || current.prevDist === undefined) current.prevDist = s.distance;
+    current.distRel += s.distance >= current.prevDist ? s.distance - current.prevDist : s.distance;  // lower = rower was reset
+    current.prevDist = s.distance;
+  }
+  if (s.calories !== undefined) {
+    if (current.prevCal === null || current.prevCal === undefined) current.prevCal = s.calories;
+    current.calRel += s.calories >= current.prevCal ? s.calories - current.prevCal : s.calories;
+    current.prevCal = s.calories;
+  }
+}
+
+let avgs = { spm: null, power: null };
+function refreshAverages() {
+  const avgOf = key => {
+    let sum = 0, n = 0;
+    for (const p of (current ? current.samples : [])) {
+      const v = p[key];
+      if (v !== null && v !== undefined) { sum += v; n++; }
+    }
+    return n ? sum / n : null;
+  };
+  avgs = { spm: avgOf('spm'), power: avgOf('power') };
+}
+
+function setText(id, v) { document.getElementById(id).textContent = v; }
+
+function updateDisplay(live) {
+  if (live) {   // instantaneous values from the latest packet
+    if (live.spm !== undefined) setText('strokeRate', live.spm > 0 ? live.spm.toFixed(1) : '--');
+    if (live.pace !== undefined) setText('pace', live.pace > 0 && live.pace < 600 ? fmtPace(live.pace) : '--');
+    if (live.power !== undefined) setText('power', live.power);
+  }
+  const last = current && current.samples.length ? current.samples[current.samples.length - 1] : null;
+  const dist = current ? current.distRel : 0;
+  const t = last ? last.t : 0;
+  setText('distance', Math.round(dist));
+  setText('calories', Math.round(current ? current.calRel : 0));
+  setText('elapsed', fmtTime(t));
+  setText('paceAvg', dist >= 10 && t > 0 ? `avg ${fmtPace((t / dist) * 500)}` : 'avg --');
+  setText('strokeRateAvg', avgs.spm !== null ? `avg ${avgs.spm.toFixed(0)}` : 'avg --');
+  setText('powerAvg', avgs.power !== null ? `avg ${Math.round(avgs.power)}` : 'avg --');
+}
+
+function resetRowDisplay() {
+  avgs = { spm: null, power: null };
+  updateDisplay(null);   // no current row -> distance, time, calories back to zero
 }
 
 function recordSample(s) {
@@ -443,13 +510,15 @@ function recordSample(s) {
 
   if (!current) {
     if (!active) return;       // don't start a row from an idle machine
-    current = { id: now, startedAt: now, lastWall: 0, samples: [] };
+    current = { id: now, startedAt: now, lastWall: 0, samples: [], distRel: 0, calRel: 0, prevDist: null, prevCal: null };
     lastRecorded = 0;
     setSaveState('Row in progress — tap Finish & save when done');
     log('Row started.');
   } else if (!active && now - lastActiveAt > IDLE_RECORD_MS) {
     return;                    // long idle: stop recording until you row again
   }
+
+  accumulateRow(s);   // every packet, so the display stays live
 
   if (now - lastRecorded < 1000) return;  // one point per second
   lastRecorded = now;
@@ -463,8 +532,11 @@ function recordSample(s) {
   current.samples.push({
     t, pace, spm, power,
     distance: s.distance !== undefined ? s.distance : null,
-    calories: s.calories !== undefined ? s.calories : null
+    calories: s.calories !== undefined ? s.calories : null,
+    distanceRow: current.distRel,
+    caloriesRow: current.calRel
   });
+  refreshAverages();
   rowChart.draw();
 
   if (current.samples.length % 5 === 0) saveDraft();   // hidden backup, overwrites itself
@@ -475,8 +547,12 @@ function recordSample(s) {
   try {
     const d = await dbGet(DRAFT, 'current');
     if (d && d.samples && d.samples.length && !current) {
-      current = { id: d.id, startedAt: d.startedAt, lastWall: d.lastWall || 0, samples: d.samples };
+      current = { id: d.id, startedAt: d.startedAt, lastWall: d.lastWall || 0, samples: d.samples,
+                  distRel: d.distRel || 0, calRel: d.calRel || 0,
+                  prevDist: d.prevDist === undefined ? null : d.prevDist, prevCal: d.prevCal === undefined ? null : d.prevCal };
       setSaveState(`Unsaved row from ${fmtDate(d.id)} — tap Finish & save or Discard`);
+      refreshAverages();
+      updateDisplay(null);
       rowChart.draw();
     }
   } catch (e) { /* no backup */ }
@@ -545,6 +621,7 @@ async function runDiagnostics() {
 async function acquireKeepAwake() {
   if (!wantAwake || acquiring || wakeLock) return;
   if (!('wakeLock' in navigator)) {
+    document.querySelector('.diag-row').hidden = false;
     const ok = await startBackupKeepAwake();
     setAwakeState(ok ? '⚠ No keep-awake support in this browser — backup mode on (may not work)' : '⚠ Screen may turn off — this browser has no keep-awake support', ok ? 'warn' : 'err');
     return;
@@ -565,6 +642,7 @@ async function acquireKeepAwake() {
     stopBackupKeepAwake();
   } catch (e) {
     lastWakeError = `${e.name}${e.message ? ': ' + e.message : ''}`;
+    document.querySelector('.diag-row').hidden = false;
     log(`Wake lock error: ${lastWakeError}`);
     const ok = await startBackupKeepAwake();
     setAwakeState(ok
@@ -808,7 +886,7 @@ document.getElementById('csvBtn').addEventListener('click', () => {
   if (!detailSession) return;
   const rows = ['seconds,pace_sec_per_500m,stroke_rate_spm,power_w,distance_m,calories'];
   detailSession.samples.forEach(p => {
-    rows.push([p.t, p.pace, p.spm, p.power, p.distance, p.calories].map(v => (v === null || v === undefined ? '' : v)).join(','));
+    rows.push([p.t, p.pace, p.spm, p.power, p.distanceRow !== undefined ? p.distanceRow : p.distance, p.caloriesRow !== undefined ? p.caloriesRow : p.calories].map(v => (v === null || v === undefined ? '' : v)).join(','));
   });
   downloadFile(`row-${dateStamp(detailSession.id)}-${detailSession.id}.csv`, rows.join('\n'), 'text/csv');
 });
@@ -833,6 +911,7 @@ if (!navigator.bluetooth) {
 function onRowerValue(event) { parseRowerData(event.target.value); }
 function onDisconnected() {
   connected = false;
+  connectBtn.hidden = false;
   stopKeepAwake();
   log('Device disconnected.');
   if (current) {
@@ -872,6 +951,7 @@ connectBtn.addEventListener('click', async () => {
     await characteristic.startNotifications();
 
     connected = true;
+    connectBtn.hidden = true;
     acquireKeepAwake();
     setStatus('Connected! Start rowing, then tap Finish & save when you are done.', 'ok');
     log('Notifications started. Start rowing.');
@@ -902,7 +982,6 @@ function parseRowerData(dataView) {
     offset += 1;
     offset += 2; // stroke count
     sample.spm = strokeRate;
-    document.getElementById('strokeRate').textContent = strokeRate.toFixed(1);
   }
 
   // Bit 1: Average Stroke Rate present
@@ -918,7 +997,6 @@ function parseRowerData(dataView) {
     const distance = b0 | (b1 << 8) | (b2 << 16);
     offset += 3;
     sample.distance = distance;
-    document.getElementById('distance').textContent = distance;
   }
 
   // Bit 3: Instantaneous Pace present (uint16, seconds per 500m)
@@ -926,7 +1004,6 @@ function parseRowerData(dataView) {
     const paceSec = dataView.getUint16(offset, true);
     offset += 2;
     sample.pace = paceSec;
-    document.getElementById('pace').textContent = fmtPace(paceSec);
   }
 
   // Bit 4: Average Pace present
@@ -939,7 +1016,6 @@ function parseRowerData(dataView) {
     const power = dataView.getInt16(offset, true);
     offset += 2;
     sample.power = power;
-    document.getElementById('power').textContent = power;
   }
 
   // Bit 6: Average Power present
@@ -959,7 +1035,6 @@ function parseRowerData(dataView) {
     offset += 2; // energy per hour
     offset += 1; // energy per minute
     sample.calories = totalEnergy;
-    document.getElementById('calories').textContent = totalEnergy;
   }
 
   // Bit 9: Heart Rate present
@@ -974,12 +1049,12 @@ function parseRowerData(dataView) {
 
   // Bit 11: Elapsed Time present (uint16, seconds)
   if (flags & 0x0800) {
-    const elapsed = dataView.getUint16(offset, true);
+    dataView.getUint16(offset, true);   // rower's own elapsed time: not used, we time the row ourselves
     offset += 2;
-    document.getElementById('elapsed').textContent = fmtTime(elapsed);
   }
 
   recordSample(sample);
+  updateDisplay(sample);
 }
 
 rowChart.draw();
