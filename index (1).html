@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rower Tracker</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    font-family: -apple-system, Roboto, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    margin: 0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 { font-size: 1.1rem; margin: 0 0 6px; }
+  h2 { font-size: 1.1rem; margin: 12px 0 0; }
+  button {
+    width: 100%;
+    padding: 16px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    background: #3b82f6;
+    color: white;
+    margin: 12px 0;
+  }
+  button:disabled { background: #334155; color: #64748b; }
+  button:active { background: #2563eb; }
+  button.small {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background: #334155;
+    color: #e2e8f0;
+    border-radius: 8px;
+  }
+  button.small.primary {
+    flex: 1;
+    padding: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    background: #3b82f6;
+    color: white;
+  }
+  button.danger { background: #7f1d1d; color: #fff; }
+  .nav { display: flex; gap: 6px; margin: 0 0 8px; }
+  .nav button {
+    width: auto;
+    flex: 1;
+    margin: 0;
+    padding: 9px;
+    font-size: 0.9rem;
+    background: #1e293b;
+    color: #94a3b8;
+    border-radius: 10px;
+  }
+  .nav button.active { background: #3b82f6; color: white; }
+  #status {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #1e293b;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #awakeState { font-size: 0.72rem; color: #94a3b8; margin: 0 2px 2px; }
+  #connectBtn { padding: 10px; font-size: 1rem; margin: 4px 0 6px; }
+  .ok { color: #4ade80; }
+  .err { color: #f87171; }
+  .warn { color: #fbbf24; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .card { background: #1e293b; border-radius: 12px; padding: 14px; }
+  .card .label {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .card .value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .chart-wrap {
+    margin-top: 8px;
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .chart-head .title {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  #saveState { font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; }
+  .row-actions { display: flex; gap: 8px; margin-bottom: 6px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tabs button {
+    width: auto;
+    flex: 1;
+    margin: 0;
+    padding: 8px 6px;
+    font-size: 0.85rem;
+    background: #0f172a;
+    color: #94a3b8;
+    border-radius: 8px;
+  }
+  .tabs button.active { background: #3b82f6; color: white; }
+  canvas { width: 100%; height: 260px; display: block; }
+  #rowChart { height: 52vh; min-height: 300px; }
+  #detailChart { height: 42vh; min-height: 260px; }
+  .item {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .item:active { background: #273449; }
+  .item .top { display: flex; justify-content: space-between; font-weight: 600; }
+  .item .meta { color: #94a3b8; font-size: 0.85rem; margin-top: 4px; }
+  .empty { color: #94a3b8; padding: 24px 8px; text-align: center; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .cleanup { margin-bottom: 12px; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 0; }
+  .tile { background: #1e293b; border-radius: 8px; padding: 4px 1px; text-align: center; min-width: 0; }
+  .tile .label { font-size: 0.55rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tile .value { font-size: 1.15rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile .sub { font-size: 0.55rem; color: #64748b; white-space: nowrap; }
+  .wo-pick { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  .wo-pick label { font-size: 0.8rem; color: #94a3b8; }
+  #workoutSelect {
+    flex: 1; min-width: 0; background: #1e293b; color: #e2e8f0;
+    border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 0.9rem;
+  }
+  #workoutSelect:disabled { opacity: 0.6; }
+  #woDesc { font-size: 0.72rem; color: #94a3b8; margin: 0 2px 2px; }
+  #woBar { background: #1e293b; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+  .wo-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 0.95rem; }
+  .wo-top span:last-child { color: #94a3b8; font-weight: 500; font-size: 0.85rem; white-space: nowrap; }
+  .wo-mid { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 4px 0 6px; }
+  .wo-l { display: block; font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .wo-mid b { font-size: 1.7rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .d-good { color: #4ade80; }
+  .d-mid { color: #fbbf24; }
+  .d-bad { color: #f87171; }
+  .d-dim { opacity: 0.5; }
+  .wo-prog { height: 4px; background: #0f172a; border-radius: 2px; overflow: hidden; }
+  #woFill { height: 100%; width: 0; background: #f472b6; }
+  .wo-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 0.72rem; color: #94a3b8; margin-top: 4px; }
+  .diag-row { margin: 4px 0; }
+  #diag {
+    background: #0b1220;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 6px 0 4px;
+    font-size: 0.75rem;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #keepAliveVideo {
+    position: fixed;
+    right: 4px;
+    bottom: 4px;
+    width: 40px;
+    height: 40px;
+    opacity: 0.03;
+    pointer-events: none;
+  }
+  #log {
+    margin-top: 16px;
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: monospace;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>🚣 Rower Tracker</h1>
+
+<div class="nav">
+  <button class="active" data-view="row">Row</button>
+  <button data-view="history">History</button>
+</div>
+
+<!-- ================= ROW VIEW ================= -->
+<section id="view-row">
+  <div id="status">Not connected. Tap below to scan.</div>
+  <div id="awakeState">Screen keep-awake: turns on when you connect</div>
+  <div class="diag-row" hidden><button class="small" id="diagBtn">Check screen keep-awake</button></div>
+  <pre id="diag" hidden></pre>
+  <video id="keepAliveVideo" muted loop playsinline src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALQEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEeTbuMU6uEHFO7a1OsggK67AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECfQAAAAAAAFlSua8GuAQAAAAAAADjXgQFzxYgOeHeyt26LS5yBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAvrwgDgibCBQLqBQJqBAhJUw2f8c3OgY8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9ZjwItjxYgOeHeyt26LS2fIoUWjh0VOQ09ERVJEh5RMYXZjNjAuMzEuMTAyIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDIuMDAwMDAwMDAwAB9DtnVBFeeBAKO4gQAAgFADAJ0BKkAAQAAARwiFhYiFhIgCAgJ1qgIGxkFcMdITAFVYAP7/b1b/uDM+rscPNfEC3ACjloEAyADRAQAHEOwAGAAYWC/0AAiOgACjloEBkADRAQAHEOwAGAAYWC/0AAiOgACjloECWADRAQAHEOwAGAAYWC/0AAiOgACjloEDIADRAQAHEOwAGAAYWC/0AAiOgACjloED6ADRAQAHEOwAGAAYWC/0AAiOgACjloEEsADRAQAHEOwAGAAYWC/0AAiOgACjloEFeADRAQAHEBAUYABhYL/QACI6AACjloEGQADRAQAHEOwAGAAYWC/0AAiOgACjloEHCADRAQAHEOwAGAAYWC/0AAiOgAAcU7trkbuPs4EAt4r3gQHxggGf8IED"></video>
+
+  <button id="connectBtn">Connect to Rower</button>
+
+  <div class="wo-pick">
+    <label for="workoutSelect">Workout</label>
+    <select id="workoutSelect"></select>
+  </div>
+  <div id="woDesc" hidden></div>
+
+  <div class="strip">
+    <div class="tile"><div class="label">Dist</div><div class="value" id="distance">0</div><div class="sub">m</div></div>
+    <div class="tile"><div class="label">Time</div><div class="value" id="elapsed">0:00</div><div class="sub">row</div></div>
+    <div class="tile"><div class="label">Pace</div><div class="value" id="pace">--</div><div class="sub" id="paceAvg">avg --</div></div>
+    <div class="tile"><div class="label">SPM</div><div class="value" id="strokeRate">--</div><div class="sub" id="strokeRateAvg">avg --</div></div>
+  </div>
+
+  <div id="woBar" hidden>
+    <div class="wo-top"><span id="woSeg">--</span><span id="woLeft"></span></div>
+    <div class="wo-mid">
+      <div><span class="wo-l">Target</span><b id="woTarget">--</b></div>
+      <div><span class="wo-l">You</span><b id="woNow">--</b></div>
+      <div><span class="wo-l">Off by</span><b id="woDelta">--</b></div>
+    </div>
+    <div class="wo-prog"><div id="woFill"></div></div>
+    <div class="wo-foot"><span id="woNext"></span><span id="woAvg"></span></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div id="saveState">No row in progress</div>
+    <div class="row-actions">
+      <button class="small primary" id="finishBtn">Finish &amp; save</button>
+      <button class="small danger" id="discardBtn">Discard</button>
+    </div>
+    <div class="tabs" id="rowTabs">
+      <button class="active" data-metric="pace">Pace</button>
+      <button data-metric="spm">Stroke Rate</button>
+    </div>
+    <canvas id="rowChart"></canvas>
+  </div>
+
+  <div id="log">Log will appear here...</div>
+</section>
+
+<!-- ================= HISTORY VIEW ================= -->
+<section id="view-history" hidden>
+  <div class="chart-head">
+    <span class="title">Saved rows</span>
+    <button class="small" id="exportBtn">Export all (JSON)</button>
+  </div>
+  <div class="cleanup"><button class="small danger" id="cleanBtn" hidden>Delete unfinished</button></div>
+  <div id="historyList"></div>
+</section>
+
+<!-- ================= DETAIL VIEW ================= -->
+<section id="view-detail" hidden>
+  <button class="small" id="backBtn">&larr; Back</button>
+  <h2 id="detailTitle"></h2>
+  <div class="grid" id="detailStats"></div>
+  <div class="chart-wrap">
+    <div class="tabs" id="detailTabs">
+      <button class="active" data-metric="pace">Pace</button>
+      <button data-metric="spm">Stroke Rate</button>
+    </div>
+    <canvas id="detailChart"></canvas>
+  </div>
+  <div class="actions">
+    <button class="small" id="csvBtn">Download CSV</button>
+    <button class="small danger" id="deleteBtn">Delete</button>
+  </div>
+</section>
+
+<script>
+const FTMS_SERVICE = 0x1826;
+const ROWER_DATA_CHAR = 0x2AD1;
+
+const statusEl = document.getElementById('status');
+const logEl = document.getElementById('log');
+const connectBtn = document.getElementById('connectBtn');
+const saveStateEl = document.getElementById('saveState');
+const awakeEl = document.getElementById('awakeState');
+
+// ---------- Small helpers ----------
+const logLines = [];
+function log(msg) {
+  const time = new Date().toLocaleTimeString();
+  logLines.push(`[${time}] ${msg}`);
+  if (logLines.length > 100) logLines.shift();
+  logEl.textContent = logLines.join('\n');
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setStatus(msg, cls) {
+  statusEl.textContent = msg;
+  statusEl.className = cls || '';
+}
+function setSaveState(msg) { saveStateEl.textContent = msg; }
+function setAwakeState(msg, cls) {
+  awakeEl.textContent = msg;
+  awakeEl.className = cls || '';
+}
+
+function fmtPace(s) {
+  const total = Math.round(s);
+  const m = Math.floor(total / 60);
+  return `${m}:${(total % 60).toString().padStart(2, '0')}`;
+}
+function fmtTime(s) {
+  const total = Math.floor(s);
+  const m = Math.floor(total / 60);
+  return `${m}:${(total % 60).toString().padStart(2, '0')}`;
+}
+function fmtDate(ms) {
+  return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+// ---------- Storage (IndexedDB, saved on this phone) ----------
+// "sessions" = rows you saved. "draft" = ONE hidden backup of the row in
+// progress (never shown in History; deleted when you save or discard).
+const DB_NAME = 'rower-tracker';
+const STORE = 'sessions';
+const DRAFT = 'draft';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains(DRAFT)) db.createObjectStore(DRAFT, { keyPath: 'key' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+const dbPromise = openDB();
+dbPromise.catch(err => { log(`Storage unavailable: ${err && err.message}`); setSaveState('⚠ Storage unavailable — rows cannot be saved'); });
+
+async function dbPut(store, rec) {
+  const db = await dbPromise;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(rec);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbGet(store, key) {
+  const db = await dbPromise;
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(store).objectStore(store).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbAll(store) {
+  const db = await dbPromise;
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(store).objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbDelete(store, key) {
+  const db = await dbPromise;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Ask Chrome not to evict our data when storage is low (harmless if refused).
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+// ---------- Preset workouts ----------
+// Edit freely. Each segment = { name, sec (length in seconds), spm (target stroke rate) }.
+const MAX_SPM = 40;          // hard ceiling: no target is ever set above this
+const ON_TARGET_SPM = 2;     // "on target" = within +/-2 strokes per minute
+const GRACE_S = 5;           // first 5 s of each segment don't count toward the average (time to change rate)
+const BURST_ROUNDS = 8;
+
+function burstSegments() {
+  const segs = [{ name: 'Warm-up', sec: 180, spm: 22 }];
+  for (let i = 1; i <= BURST_ROUNDS; i++) {
+    segs.push({ name: `BURST ${i}/${BURST_ROUNDS}`, sec: 30, spm: 36 });
+    if (i < BURST_ROUNDS) segs.push({ name: `Relax ${i}/${BURST_ROUNDS - 1}`, sec: 90, spm: 26 });
+  }
+  segs.push({ name: 'Cool-down', sec: 180, spm: 22 });
+  return segs;
+}
+function pyramidSegments() {
+  const up = [24, 26, 28, 30, 32, 34], down = [32, 30, 28, 26, 24];
+  const segs = [{ name: 'Warm-up', sec: 180, spm: 22 }];
+  up.forEach(r => segs.push({ name: `Climb · ${r} spm`, sec: 90, spm: r }));
+  down.forEach(r => segs.push({ name: `Descend · ${r} spm`, sec: 90, spm: r }));
+  segs.push({ name: 'Cool-down', sec: 180, spm: 22 });
+  return segs;
+}
+
+function prepareWorkout(w) {
+  let t = 0;
+  w.segments = w.segments.map(sg => {
+    const seg = { name: sg.name, spm: Math.min(sg.spm, MAX_SPM), start: t, end: t + sg.sec };
+    t += sg.sec;
+    return seg;
+  });
+  w.total = t;
+  w.minSpm = Math.min(...w.segments.map(x => x.spm));
+  w.maxSpm = Math.max(...w.segments.map(x => x.spm));
+  return w;
+}
+
+const WORKOUTS = [
+  { id: 'steady', name: 'Steady State',
+    desc: 'Warm up, then 14 min steady at 27 spm, then cool down.',
+    segments: [
+      { name: 'Warm-up', sec: 180, spm: 22 },
+      { name: 'Steady', sec: 840, spm: 27 },
+      { name: 'Cool-down', sec: 180, spm: 22 }
+    ] },
+  { id: 'bursts', name: 'Burst Intervals',
+    desc: `${BURST_ROUNDS} hard bursts (30 s at 36 spm), each followed by 90 s relaxed at 26 spm.`,
+    segments: burstSegments() },
+  { id: 'pyramid', name: 'Rate Pyramid',
+    desc: 'Climb from 24 to 34 spm in 90 s steps, then step back down.',
+    segments: pyramidSegments() }
+].map(prepareWorkout);
+
+let selectedWorkoutId = null;
+function getWorkout(id) { return id ? (WORKOUTS.find(w => w.id === id) || null) : null; }
+function activeWorkout() { return getWorkout(current ? current.workout : selectedWorkoutId); }
+function segmentAt(w, t) { return w.segments.find(sg => t >= sg.start && t < sg.end) || null; }
+
+// Rebuild the target "plan" from a saved row's samples (so saved rows keep the plan they were rowed against).
+function planFromSamples(samples) {
+  const plan = [];
+  samples.forEach((p, i) => {
+    if (p.target === null || p.target === undefined) return;
+    const next = samples[i + 1];
+    const end = next ? next.t : p.t + 1;
+    const last = plan[plan.length - 1];
+    if (last && last.spm === p.target && Math.abs(last.end - p.t) < 6) last.end = end;
+    else plan.push({ start: p.t, end, spm: p.target });
+  });
+  return plan.length ? plan : null;
+}
+
+const fmtMin = sec => (sec % 60 === 0 ? `${sec / 60}` : (sec / 60).toFixed(1)) + ' min';
+const fmtN1 = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const fmtSigned = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : '') + fmtN1(r); };
+
+// ---------- Session summary ----------
+function summarize(samples) {
+  if (!samples.length) return null;
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const nums = key => samples.map(x => x[key]).filter(v => v !== null && v !== undefined);
+  const paces = nums('pace'), spms = nums('spm'), devs = nums('dev');
+  const dists = nums('distance'), rowD = nums('distanceRow');
+  const distance = rowD.length ? rowD[rowD.length - 1] : (dists.length ? Math.max(...dists) - Math.min(...dists) : 0);
+  const duration = samples[samples.length - 1].t;
+  return {
+    duration,
+    distance,
+    avgPace: distance > 0 && duration > 0 ? (duration / distance) * 500 : avg(paces),
+    bestPace: paces.length ? Math.min(...paces) : null,
+    avgSpm: avg(spms),
+    maxSpm: spms.length ? Math.max(...spms) : null,
+    // Workout tracking (null on free rows): how far off the target stroke rate
+    avgDev: devs.length ? avg(devs.map(d => Math.abs(d))) : null,      // average distance from target, in spm
+    biasDev: devs.length ? avg(devs) : null,                            // + = ran faster than target, - = slower
+    onTargetPct: devs.length ? 100 * devs.filter(d => Math.abs(d) <= ON_TARGET_SPM).length / devs.length : null
+  };
+}
+
+// ---------- Current row ----------
+// Rows are only added to History when YOU tap "Finish & save".
+// While rowing, a single hidden backup copy is kept so a crash or a closed
+// tab doesn't lose the row.
+let current = null;          // { id, startedAt, lastWall, samples: [], workout, distRel, prevDist }
+let lastRecorded = 0;
+let lastActiveAt = 0;
+let liveSpm = null;
+const IDLE_RECORD_MS = 5 * 60 * 1000;   // keep recording rests up to 5 min
+
+const isActiveSample = p => p.pace !== null || p.spm !== null;
+
+async function saveDraft() {
+  if (!current) return;
+  try {
+    await dbPut(DRAFT, {
+      key: 'current',
+      id: current.id,
+      startedAt: current.startedAt,
+      lastWall: current.lastWall,
+      workout: current.workout,
+      distRel: current.distRel,
+      prevDist: current.prevDist,
+      samples: current.samples
+    });
+  } catch (err) {
+    log(`Backup failed: ${err && err.message}`);
+  }
+}
+
+async function finishSession() {
+  if (!current) { setSaveState('No row to save yet'); return; }
+  const samples = current.samples.slice();
+  while (samples.length && !isActiveSample(samples[samples.length - 1])) samples.pop();  // trim idle tail
+  if (samples.length < 2) { setSaveState('Not enough data to save yet — keep rowing'); return; }
+
+  const sess = current;
+  current = null;   // stop the backup writer first so it can't re-create the draft
+  const wo = getWorkout(sess.workout);
+  const rec = {
+    id: sess.id, finished: true,
+    workout: sess.workout ? { id: sess.workout, name: wo ? wo.name : sess.workout } : null,
+    summary: summarize(samples), samples
+  };
+  try {
+    await dbPut(STORE, rec);
+    await dbDelete(DRAFT, 'current');   // the hidden backup goes away once saved
+    setSaveState('Saved ✓ — see History');
+    log('Row saved.');
+    lockWorkoutPick(false);
+    resetRowDisplay();
+  } catch (err) {
+    log(`Save failed: ${err && err.message}`);
+    if (!current) current = sess;       // keep the row so you can try again
+    setSaveState('⚠ Save failed — row kept, tap Finish & save to retry');
+  }
+  rowChart.draw();
+}
+
+async function discardSession() {
+  if (!current) { setSaveState('No row to discard'); return; }
+  if (!confirm('Discard this row without saving?')) return;
+  current = null;
+  try { await dbDelete(DRAFT, 'current'); } catch (e) {}
+  setSaveState('Row discarded');
+  lockWorkoutPick(false);
+  resetRowDisplay();
+  rowChart.draw();
+}
+
+// The rower's own distance keeps counting from its last use, so the display
+// counts only what changes while THIS row is in progress.
+function accumulateRow(s) {
+  if (!current) return;
+  if (s.distance !== undefined) {
+    if (current.prevDist === null || current.prevDist === undefined) current.prevDist = s.distance;
+    current.distRel += s.distance >= current.prevDist ? s.distance - current.prevDist : s.distance;  // lower = rower was reset
+    current.prevDist = s.distance;
+  }
+}
+
+let avgs = { spm: null, dev: null };
+function refreshAverages() {
+  const samples = current ? current.samples : [];
+  let sSum = 0, sN = 0, dSum = 0, dN = 0;
+  for (const p of samples) {
+    if (p.spm !== null && p.spm !== undefined) { sSum += p.spm; sN++; }
+    if (p.dev !== null && p.dev !== undefined) { dSum += Math.abs(p.dev); dN++; }
+  }
+  avgs = { spm: sN ? sSum / sN : null, dev: dN ? dSum / dN : null };
+}
+
+function setText(id, v) { document.getElementById(id).textContent = v; }
+
+function updateWorkoutBar() {
+  const bar = document.getElementById('woBar');
+  const w = activeWorkout();
+  if (!w) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const delta = document.getElementById('woDelta');
+  const fill = document.getElementById('woFill');
+  delta.className = '';
+
+  if (!current) {   // chosen but not started yet
+    const first = w.segments[0];
+    setText('woSeg', `Ready: ${w.name}`);
+    setText('woLeft', `${fmtTime(w.total)} total`);
+    setText('woTarget', fmtN1(first.spm));
+    setText('woNow', '--');
+    setText('woDelta', '--');
+    setText('woNext', `Starts with ${first.name} at ${first.spm} spm`);
+    setText('woAvg', '');
+    fill.style.width = '0%';
+    return;
+  }
+
+  const last = current.samples.length ? current.samples[current.samples.length - 1] : null;
+  const t = last ? last.t : 0;
+  fill.style.width = Math.min(100, (t / w.total) * 100) + '%';
+  setText('woAvg', avgs.dev !== null ? `avg off ${avgs.dev.toFixed(1)} spm` : 'avg off --');
+
+  const idx = w.segments.findIndex(sg => t >= sg.start && t < sg.end);
+  if (idx === -1) {   // past the end of the plan
+    setText('woSeg', 'Workout complete ✓');
+    setText('woLeft', '');
+    setText('woTarget', '--');
+    setText('woNow', liveSpm !== null ? fmtN1(liveSpm) : '--');
+    setText('woDelta', '--');
+    setText('woNext', 'Tap Finish & save, or keep rowing');
+    return;
+  }
+  const seg = w.segments[idx];
+  const next = w.segments[idx + 1];
+  setText('woSeg', seg.name);
+  setText('woLeft', `${fmtTime(Math.ceil(seg.end - t))} left`);
+  setText('woTarget', fmtN1(seg.spm));
+  setText('woNow', liveSpm !== null ? fmtN1(liveSpm) : '--');
+  if (liveSpm !== null) {
+    const d = liveSpm - seg.spm;
+    setText('woDelta', fmtSigned(d));
+    const a = Math.abs(d);
+    delta.className = (a <= ON_TARGET_SPM ? 'd-good' : a <= 4 ? 'd-mid' : 'd-bad') + (t - seg.start < GRACE_S ? ' d-dim' : '');
+  } else {
+    setText('woDelta', '--');
+  }
+  setText('woNext', next ? `Next: ${next.name} at ${next.spm} spm` : 'Last segment');
+}
+
+function updateDisplay(live) {
+  if (live) {   // instantaneous values from the latest packet
+    if (live.spm !== undefined) {
+      liveSpm = live.spm > 0 ? live.spm : null;
+      setText('strokeRate', liveSpm !== null ? live.spm.toFixed(1) : '--');
+    }
+    if (live.pace !== undefined) setText('pace', live.pace > 0 && live.pace < 600 ? fmtPace(live.pace) : '--');
+  }
+  const last = current && current.samples.length ? current.samples[current.samples.length - 1] : null;
+  const dist = current ? current.distRel : 0;
+  const t = last ? last.t : 0;
+  setText('distance', Math.round(dist));
+  setText('elapsed', fmtTime(t));
+  setText('paceAvg', dist >= 10 && t > 0 ? `avg ${fmtPace((t / dist) * 500)}` : 'avg --');
+  setText('strokeRateAvg', avgs.spm !== null ? `avg ${avgs.spm.toFixed(0)}` : 'avg --');
+  updateWorkoutBar();
+}
+
+function resetRowDisplay() {
+  avgs = { spm: null, dev: null };
+  updateDisplay(null);   // no current row -> distance and time back to zero
+}
+
+function recordSample(s) {
+  const now = Date.now();
+  const pace = s.pace > 0 && s.pace < 600 ? s.pace : null;
+  const spm = s.spm > 0 ? s.spm : null;
+  const active = pace !== null || spm !== null;
+  if (active) lastActiveAt = now;
+
+  if (!current) {
+    if (!active) return;       // don't start a row from an idle machine
+    current = { id: now, startedAt: now, lastWall: 0, samples: [], workout: selectedWorkoutId, distRel: 0, prevDist: null };
+    lastRecorded = 0;
+    lockWorkoutPick(true);
+    setSaveState(current.workout ? 'Workout started — tap Finish & save when done' : 'Row in progress — tap Finish & save when done');
+    log(current.workout ? `Row started (workout: ${current.workout}).` : 'Row started.');
+  } else if (!active && now - lastActiveAt > IDLE_RECORD_MS) {
+    return;                    // long idle: stop recording until you row again
+  }
+
+  accumulateRow(s);   // every packet, so the display stays live
+
+  if (now - lastRecorded < 1000) return;  // one point per second
+  lastRecorded = now;
+
+  // Row time counts recorded time; gaps (e.g. a Bluetooth drop) are capped at 5s.
+  const prev = current.samples[current.samples.length - 1];
+  const gap = current.lastWall ? (now - current.lastWall) / 1000 : 0;
+  const t = prev ? Math.round((prev.t + Math.min(gap, 5)) * 10) / 10 : 0;
+  current.lastWall = now;
+
+  // Workout: what the target stroke rate is right now, and how far off we are.
+  let target = null, dev = null;
+  const w = getWorkout(current.workout);
+  if (w) {
+    const seg = segmentAt(w, t);
+    if (seg) {
+      target = seg.spm;
+      if (spm !== null && t - seg.start >= GRACE_S) dev = Math.round((spm - seg.spm) * 10) / 10;
+    }
+  }
+
+  current.samples.push({
+    t, pace, spm, target, dev,
+    distance: s.distance !== undefined ? s.distance : null,
+    distanceRow: current.distRel
+  });
+  refreshAverages();
+  rowChart.draw();
+
+  if (current.samples.length % 5 === 0) saveDraft();   // hidden backup, overwrites itself
+}
+
+// Restore the hidden backup if the page was closed/reloaded mid-row.
+(async () => {
+  try {
+    const d = await dbGet(DRAFT, 'current');
+    if (d && d.samples && d.samples.length && !current) {
+      current = { id: d.id, startedAt: d.startedAt, lastWall: d.lastWall || 0, samples: d.samples,
+                  workout: d.workout || null,
+                  distRel: d.distRel || 0, prevDist: d.prevDist === undefined ? null : d.prevDist };
+      selectedWorkoutId = current.workout;
+      woSelect.value = current.workout || '';
+      lockWorkoutPick(true);
+      setSaveState(`Unsaved row from ${fmtDate(d.id)} — tap Finish & save or Discard`);
+      refreshAverages();
+      updateDisplay(null);
+      rowChart.draw();
+    }
+  } catch (e) { /* no backup */ }
+})();
+
+// ---------- Keep the screen awake ----------
+let wakeLock = null;
+let wantAwake = false;
+let acquiring = false;
+let lastWakeError = '';
+let diagShown = false;
+
+// Backup: a tiny silent looping video. Some Android setups keep the screen on
+// while a video plays even when Chrome refuses the normal screen lock.
+const keepVideo = document.getElementById('keepAliveVideo');
+async function startBackupKeepAwake() {
+  try { await keepVideo.play(); return !keepVideo.paused; } catch (e) { return false; }
+}
+function stopBackupKeepAwake() { try { keepVideo.pause(); } catch (e) {} }
+
+async function runDiagnostics() {
+  diagShown = true;
+  const L = [];
+  L.push(`address type: ${location.protocol}  (secure context: ${window.isSecureContext})`);
+  L.push(`page visible: ${document.visibilityState}, focused: ${document.hasFocus()}`);
+  L.push(`inside a frame: ${window.self !== window.top}`);
+  L.push(`installed app mode: ${window.matchMedia('(display-mode: standalone)').matches}`);
+  L.push(`wake lock API present: ${'wakeLock' in navigator}`);
+  const ua = navigator.userAgent;
+  L.push(`browser: ${(ua.match(/(Chrome|CriOS|SamsungBrowser|EdgA|OPR|Firefox)\/[\d.]+/) || ['unknown'])[0]}${/Android/.test(ua) ? ' on Android' : ''}`);
+  try {
+    const st = await navigator.permissions.query({ name: 'screen-wake-lock' });
+    L.push(`wake lock permission: ${st.state}`);
+  } catch (e) { L.push(`wake lock permission: unknown (${e.name})`); }
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      L.push(`battery: ${Math.round(b.level * 100)}%, charging: ${b.charging}`);
+    } else {
+      L.push('battery: not reported by this browser');
+    }
+  } catch (e) { L.push('battery: unavailable'); }
+  if (lastWakeError) L.push(`last error: ${lastWakeError}`);
+  let granted = false;
+  if (wakeLock) {
+    L.push('fresh test: lock currently held ✓');
+  } else if ('wakeLock' in navigator) {
+    try {
+      const l = await navigator.wakeLock.request('screen');
+      granted = true;
+      L.push('fresh test: GRANTED');
+      try { l.release(); } catch (e) {}
+    } catch (e) {
+      L.push(`fresh test: refused (${e.name}: ${e.message})`);
+    }
+  }
+  if (!/^https?:$/.test(location.protocol)) {
+    L.push('→ Likely cause: this page was opened from a local file (' + location.protocol + ') instead of a website address. Chrome denies the screen-lock permission for these. Hosting the page over https fixes it.');
+  }
+  const el = document.getElementById('diag');
+  el.textContent = L.join('\n');
+  el.hidden = false;
+  if (granted && wantAwake) acquireKeepAwake();
+}
+
+async function acquireKeepAwake() {
+  if (!wantAwake || acquiring || wakeLock) return;
+  if (!('wakeLock' in navigator)) {
+    document.querySelector('.diag-row').hidden = false;
+    const ok = await startBackupKeepAwake();
+    setAwakeState(ok ? '⚠ No keep-awake support in this browser — backup mode on (may not work)' : '⚠ Screen may turn off — this browser has no keep-awake support', ok ? 'warn' : 'err');
+    return;
+  }
+  acquiring = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!wantAwake) { try { lock.release(); } catch (e) {} return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => {
+      if (wakeLock === lock) wakeLock = null;
+      if (wantAwake) {
+        setAwakeState('Screen keep-awake was released — re-acquiring…', 'warn');
+        if (document.visibilityState === 'visible') setTimeout(acquireKeepAwake, 300);
+      }
+    });
+    setAwakeState('Screen: kept awake ✓', 'ok');
+    stopBackupKeepAwake();
+  } catch (e) {
+    lastWakeError = `${e.name}${e.message ? ': ' + e.message : ''}`;
+    document.querySelector('.diag-row').hidden = false;
+    log(`Wake lock error: ${lastWakeError}`);
+    const ok = await startBackupKeepAwake();
+    setAwakeState(ok
+      ? `⚠ Chrome refused the normal screen lock (${lastWakeError}). Backup mode is on and may keep the screen awake — tap "Check screen keep-awake" for details.`
+      : `⚠ Screen may turn off — Chrome refused keep-awake (${lastWakeError}). Tap "Check screen keep-awake" for details.`,
+      ok ? 'warn' : 'err');
+    if (!diagShown) runDiagnostics();
+  } finally {
+    acquiring = false;
+  }
+}
+function startKeepAwake() { wantAwake = true; acquireKeepAwake(); }
+function stopKeepAwake() {
+  wantAwake = false;
+  stopBackupKeepAwake();
+  const l = wakeLock;
+  wakeLock = null;
+  if (l) { try { l.release(); } catch (e) {} }
+  setAwakeState('Screen keep-awake: off (turns on when you connect)');
+}
+
+// Chrome drops the lock whenever the page is hidden — take it back when you return.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (current) saveDraft(); }
+  else if (wantAwake) acquireKeepAwake();
+});
+window.addEventListener('pagehide', () => { if (current) saveDraft(); });
+// Any tap retries if the lock isn't held.
+document.addEventListener('click', () => { if (wantAwake && !wakeLock) acquireKeepAwake(); });
+document.getElementById('diagBtn').addEventListener('click', runDiagnostics);
+
+// ---------- Charts ----------
+const METRICS = {
+  pace: { color: '#38bdf8', invert: true,  fmt: fmtPace },           // faster pace plots higher
+  spm:  { color: '#4ade80', invert: false, fmt: v => v.toFixed(0) }
+};
+
+// getPlan() returns the workout's target segments ({start,end,spm}) or null.
+// On the Stroke Rate tab the plan is drawn as a dashed target line with a +/-2 band.
+function makeChart(canvasId, tabsId, getSamples, emptyMsg, getPlan) {
+  const canvas = document.getElementById(canvasId);
+  let metric = 'pace';
+
+  function draw() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;      // hidden view
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '11px sans-serif';
+
+    const m = METRICS[metric];
+    const pts = getSamples()
+      .filter(p => p[metric] !== null && p[metric] !== undefined)
+      .map(p => ({ x: p.t, y: p[metric] }));
+    const plan = getPlan ? getPlan() : null;
+    const hasPlan = !!(plan && plan.length);
+    const showPlan = hasPlan && metric === 'spm';
+
+    const ys = pts.map(p => p.y);
+    if (showPlan) plan.forEach(sg => { ys.push(sg.spm - ON_TARGET_SPM, sg.spm + ON_TARGET_SPM); });
+
+    if (ys.length < 2) {
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText(emptyMsg, w / 2, h / 2);
+      return;
+    }
+
+    const pad = { l: 44, r: 10, t: 10, b: 24 };
+    let minY = Math.min(...ys);
+    let maxY = Math.max(...ys);
+    if (minY === maxY) { minY -= 1; maxY += 1; }
+    const margin = (maxY - minY) * 0.1;
+    minY -= margin;
+    maxY += margin;
+    const maxX = Math.max(pts.length ? pts[pts.length - 1].x : 0, hasPlan ? plan[plan.length - 1].end : 0, 10);
+
+    const px = x => pad.l + (x / maxX) * (w - pad.l - pad.r);
+    const py = y => {
+      const f = (y - minY) / (maxY - minY);
+      return m.invert
+        ? pad.t + f * (h - pad.t - pad.b)
+        : h - pad.b - f * (h - pad.t - pad.b);
+    };
+
+    ctx.strokeStyle = '#334155';
+    ctx.fillStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+      const v = minY + (maxY - minY) * (i / 4);
+      const y = py(v);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(w - pad.r, y);
+      ctx.stroke();
+      ctx.fillText(m.fmt(v), pad.l - 6, y + 4);
+    }
+
+    ctx.textAlign = 'center';
+    [0, 0.5, 1].forEach(f => {
+      const x = px(maxX * f);
+      ctx.fillText(fmtTime(maxX * f), Math.min(Math.max(x, pad.l + 10), w - pad.r - 10), h - 6);
+    });
+
+    if (showPlan) {
+      plan.forEach(sg => {     // +/- band around each target
+        const x0 = px(sg.start), x1 = px(sg.end);
+        const yTop = py(sg.spm + ON_TARGET_SPM), yBot = py(sg.spm - ON_TARGET_SPM);
+        ctx.fillStyle = 'rgba(244,114,182,0.13)';
+        ctx.fillRect(x0, yTop, x1 - x0, yBot - yTop);
+      });
+      ctx.strokeStyle = '#f472b6';     // dashed target line
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      plan.forEach((sg, i) => {
+        const x0 = px(sg.start), x1 = px(sg.end), y = py(sg.spm);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f472b6';
+      ctx.textAlign = 'right';
+      ctx.fillText(`- - target (±${ON_TARGET_SPM})`, w - pad.r, pad.t + 10);
+    }
+
+    if (pts.length >= 2) {
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = px(p.x);
+        const y = py(p.y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  function setMetric(next) {
+    metric = next;
+    document.querySelectorAll(`#${tabsId} button`).forEach(b => b.classList.toggle('active', b.dataset.metric === next));
+    draw();
+  }
+
+  document.querySelectorAll(`#${tabsId} button`).forEach(btn => {
+    btn.addEventListener('click', () => setMetric(btn.dataset.metric));
+  });
+
+  return { draw, setMetric };
+}
+
+const rowChart = makeChart('rowChart', 'rowTabs',
+  () => (current ? current.samples : []),
+  'Start rowing to see the graph',
+  () => { const w = activeWorkout(); return w ? w.segments : null; });
+let detailSession = null;
+const detailChart = makeChart('detailChart', 'detailTabs',
+  () => (detailSession ? detailSession.samples : []),
+  'Not enough data',
+  () => (detailSession ? planFromSamples(detailSession.samples) : null));
+
+window.addEventListener('resize', () => { rowChart.draw(); detailChart.draw(); });
+
+// ---------- Views ----------
+function showView(name) {
+  ['row', 'history', 'detail'].forEach(v => { document.getElementById('view-' + v).hidden = v !== name; });
+  const navName = name === 'detail' ? 'history' : name;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === navName));
+  if (name === 'history') loadHistory();
+  if (name === 'row') rowChart.draw();
+  if (name === 'detail') detailChart.draw();
+}
+
+document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+document.getElementById('backBtn').addEventListener('click', () => showView('history'));
+document.getElementById('finishBtn').addEventListener('click', finishSession);
+document.getElementById('discardBtn').addEventListener('click', discardSession);
+
+// ---------- History ----------
+let sessionsCache = [];
+const cleanBtn = document.getElementById('cleanBtn');
+
+async function loadHistory() {
+  const listEl = document.getElementById('historyList');
+  try {
+    sessionsCache = (await dbAll(STORE)).sort((a, b) => b.id - a.id);
+  } catch (err) {
+    listEl.innerHTML = '<div class="empty">Could not read saved rows on this browser.</div>';
+    return;
+  }
+  const unfinished = sessionsCache.filter(r => !r.finished);
+  cleanBtn.hidden = unfinished.length === 0;
+  cleanBtn.textContent = `Delete ${unfinished.length} unfinished row${unfinished.length === 1 ? '' : 's'}`;
+
+  if (!sessionsCache.length) {
+    listEl.innerHTML = '<div class="empty">No saved rows yet. Tap Finish &amp; save after a row and it will show up here.</div>';
+    return;
+  }
+  listEl.innerHTML = '';
+  sessionsCache.forEach(rec => {
+    const s = rec.summary || {};
+    const div = document.createElement('div');
+    div.className = 'item';
+    const pace = s.avgPace ? fmtPace(s.avgPace) + ' /500m' : '--';
+    const wo = rec.workout ? ` · ${rec.workout.name}` : '';
+    const off = rec.workout && s.avgDev !== null && s.avgDev !== undefined ? ` · off ${s.avgDev.toFixed(1)} spm` : '';
+    div.innerHTML =
+      `<div class="top"><span>${fmtDate(rec.id)}</span><span>${Math.round(s.distance || 0)} m</span></div>` +
+      `<div class="meta">${fmtTime(s.duration || 0)} · avg ${pace}${wo}${off}${rec.finished ? '' : ' · unfinished'}</div>`;
+    div.addEventListener('click', () => openDetail(rec.id));
+    listEl.appendChild(div);
+  });
+}
+
+cleanBtn.addEventListener('click', async () => {
+  const unfinished = sessionsCache.filter(r => !r.finished);
+  if (!unfinished.length) return;
+  if (!confirm(`Permanently delete ${unfinished.length} unfinished row(s)? Rows you saved with Finish & save are not touched.`)) return;
+  for (const r of unfinished) await dbDelete(STORE, r.id);
+  loadHistory();
+});
+
+function openDetail(id) {
+  const rec = sessionsCache.find(r => r.id === id);
+  if (!rec) return;
+  detailSession = rec;
+  const s = rec.summary || {};
+  document.getElementById('detailTitle').textContent = fmtDate(rec.id) + (rec.workout ? ` · ${rec.workout.name}` : '');
+  const fmtN = (v, d = 0) => (v === null || v === undefined ? '--' : v.toFixed(d));
+  const cards = [
+    ['Duration', fmtTime(s.duration || 0)],
+    ['Distance', `${Math.round(s.distance || 0)} m`],
+    ['Avg Pace', s.avgPace ? fmtPace(s.avgPace) : '--'],
+    ['Best Pace', s.bestPace ? fmtPace(s.bestPace) : '--'],
+    ['Avg Stroke Rate', fmtN(s.avgSpm, 1)],
+    ['Max Stroke Rate', fmtN(s.maxSpm, 1)]
+  ];
+  let html = cards.map(([l, v]) => `<div class="card"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+  if (rec.workout) {
+    const has = s.avgDev !== null && s.avgDev !== undefined;
+    html += `<div class="card"><div class="label">Avg off target</div><div class="value">${has ? s.avgDev.toFixed(1) + ' spm' : '--'}</div></div>`;
+    html += `<div class="card"><div class="label">On target (±${ON_TARGET_SPM})</div><div class="value">${has ? Math.round(s.onTargetPct) + '%' : '--'}</div></div>`;
+    html += `<div class="card" style="grid-column: span 2"><div class="label">Average vs target (+ faster / − slower)</div><div class="value">${has ? fmtSigned(s.biasDev) + ' spm' : '--'}</div></div>`;
+  }
+  document.getElementById('detailStats').innerHTML = html;
+  showView('detail');
+}
+
+// ---------- Export / delete ----------
+function downloadFile(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function dateStamp(ms) {
+  const d = new Date(ms);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+document.getElementById('exportBtn').addEventListener('click', async () => {
+  const all = (await dbAll(STORE)).sort((a, b) => a.id - b.id);
+  if (!all.length) { alert('Nothing to export yet.'); return; }
+  const payload = { exportedAt: new Date().toISOString(), sessions: all };
+  downloadFile(`rower-export-${dateStamp(Date.now())}.json`, JSON.stringify(payload, null, 2), 'application/json');
+});
+
+document.getElementById('csvBtn').addEventListener('click', () => {
+  if (!detailSession) return;
+  const rows = ['seconds,pace_sec_per_500m,stroke_rate_spm,target_spm,off_target_spm,distance_m'];
+  detailSession.samples.forEach(p => {
+    rows.push([p.t, p.pace, p.spm, p.target, p.dev, p.distanceRow !== undefined ? p.distanceRow : p.distance].map(v => (v === null || v === undefined ? '' : v)).join(','));
+  });
+  downloadFile(`row-${dateStamp(detailSession.id)}-${detailSession.id}.csv`, rows.join('\n'), 'text/csv');
+});
+
+document.getElementById('deleteBtn').addEventListener('click', async () => {
+  if (!detailSession) return;
+  if (!confirm('Delete this row permanently?')) return;
+  await dbDelete(STORE, detailSession.id);
+  detailSession = null;
+  showView('history');
+});
+
+// ---------- Bluetooth ----------
+let connected = false;
+
+if (!navigator.bluetooth) {
+  setStatus('Web Bluetooth is not supported in this browser. Use Chrome on Android.', 'err');
+  connectBtn.disabled = true;
+}
+
+// Named handlers so reconnecting never stacks duplicate listeners.
+function onRowerValue(event) { parseRowerData(event.target.value); }
+function onDisconnected() {
+  connected = false;
+  connectBtn.hidden = false;
+  stopKeepAwake();
+  log('Device disconnected.');
+  if (current) {
+    setStatus('Disconnected — your row is kept. Tap Connect to continue it, or Finish & save.', 'err');
+    setSaveState('Row paused (disconnected) — reconnect to continue, or Finish & save');
+  } else {
+    setStatus('Disconnected. Tap Connect to retry.', 'err');
+  }
+}
+
+connectBtn.addEventListener('click', async () => {
+  startKeepAwake();   // inside the tap, while the page is visible
+  try {
+    setStatus('Requesting device... choose your rower from the list.', 'warn');
+    log('Scanning for FTMS devices...');
+
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS_SERVICE] }],
+      optionalServices: [FTMS_SERVICE]
+    });
+
+    log(`Device selected: ${device.name || 'Unnamed device'}`);
+    setStatus(`Connecting to ${device.name || 'device'}...`, 'warn');
+
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+
+    const server = await device.gatt.connect();
+    log('GATT server connected.');
+
+    const service = await server.getPrimaryService(FTMS_SERVICE);
+    log('FTMS service found ✔');
+
+    const characteristic = await service.getCharacteristic(ROWER_DATA_CHAR);
+    log('Rower Data characteristic found ✔ Subscribing to notifications...');
+
+    characteristic.addEventListener('characteristicvaluechanged', onRowerValue);
+    await characteristic.startNotifications();
+
+    connected = true;
+    connectBtn.hidden = true;
+    acquireKeepAwake();
+    setStatus('Connected! Start rowing, then tap Finish & save when you are done.', 'ok');
+    log('Notifications started. Start rowing.');
+
+  } catch (err) {
+    log(`ERROR: ${err.message}`);
+    if (!connected) stopKeepAwake();
+    if (err.name === 'NotFoundError') {
+      setStatus('No FTMS device found. Your rower may not broadcast standard FTMS.', 'err');
+    } else {
+      setStatus(`Error: ${err.message}`, 'err');
+    }
+  }
+});
+
+// Parses the FTMS Rower Data characteristic (0x2AD1) per Bluetooth SIG spec.
+// Fields present depend on the "flags" bitmask sent by the device.
+function parseRowerData(dataView) {
+  const sample = {};
+  let offset = 0;
+  const flags = dataView.getUint16(offset, true);
+  offset += 2;
+
+  // Bit 0: More Data (0 = Stroke Rate & Stroke Count present)
+  const moreDataFlag = flags & 0x0001;
+  if (!moreDataFlag) {
+    const strokeRate = dataView.getUint8(offset) / 2; // 0.5 spm resolution
+    offset += 1;
+    offset += 2; // stroke count
+    sample.spm = strokeRate;
+  }
+
+  // Bit 1: Average Stroke Rate present
+  if (flags & 0x0002) {
+    offset += 1;
+  }
+
+  // Bit 2: Total Distance present (uint24)
+  if (flags & 0x0004) {
+    const b0 = dataView.getUint8(offset);
+    const b1 = dataView.getUint8(offset + 1);
+    const b2 = dataView.getUint8(offset + 2);
+    const distance = b0 | (b1 << 8) | (b2 << 16);
+    offset += 3;
+    sample.distance = distance;
+  }
+
+  // Bit 3: Instantaneous Pace present (uint16, seconds per 500m)
+  if (flags & 0x0008) {
+    const paceSec = dataView.getUint16(offset, true);
+    offset += 2;
+    sample.pace = paceSec;
+  }
+
+  // Bit 4: Average Pace present
+  if (flags & 0x0010) {
+    offset += 2;
+  }
+
+  // Bit 5: Instantaneous Power present (sint16, watts) — skipped, not used
+  if (flags & 0x0020) {
+    offset += 2;
+  }
+
+  // Bit 6: Average Power present
+  if (flags & 0x0040) {
+    offset += 2;
+  }
+
+  // Bit 7: Resistance Level present
+  if (flags & 0x0080) {
+    offset += 2;
+  }
+
+  // Bit 8: Total Energy / Energy per Hour / Energy per Minute present — skipped, not used
+  if (flags & 0x0100) {
+    offset += 2; // total energy
+    offset += 2; // energy per hour
+    offset += 1; // energy per minute
+  }
+
+  // Bit 9: Heart Rate present
+  if (flags & 0x0200) {
+    offset += 1;
+  }
+
+  // Bit 10: Metabolic Equivalent present
+  if (flags & 0x0400) {
+    offset += 1;
+  }
+
+  // Bit 11: Elapsed Time present (uint16, seconds)
+  if (flags & 0x0800) {
+    dataView.getUint16(offset, true);   // rower's own elapsed time: not used, we time the row ourselves
+    offset += 2;
+  }
+
+  recordSample(sample);
+  updateDisplay(sample);
+}
+
+// ---------- Workout picker ----------
+const woSelect = document.getElementById('workoutSelect');
+const woDescEl = document.getElementById('woDesc');
+
+function populateWorkouts() {
+  woSelect.innerHTML = '';
+  const free = document.createElement('option');
+  free.value = '';
+  free.textContent = 'Free row (no workout)';
+  woSelect.appendChild(free);
+  WORKOUTS.forEach(w => {
+    const o = document.createElement('option');
+    o.value = w.id;
+    o.textContent = `${w.name} · ${fmtMin(w.total)}`;
+    woSelect.appendChild(o);
+  });
+}
+
+function lockWorkoutPick(locked) {
+  woSelect.disabled = locked;
+  refreshWorkoutUi();
+}
+
+function refreshWorkoutUi() {
+  const w = getWorkout(selectedWorkoutId);
+  const locked = woSelect.disabled;
+  if (w && !locked) {
+    woDescEl.textContent = `${w.desc} (${fmtMin(w.total)} · ${w.minSpm}–${w.maxSpm} spm)`;
+    woDescEl.hidden = false;
+  } else {
+    woDescEl.hidden = true;
+  }
+  updateWorkoutBar();
+  rowChart.draw();
+}
+
+woSelect.addEventListener('change', () => {
+  selectedWorkoutId = woSelect.value || null;
+  try { localStorage.setItem('rowerWorkout', selectedWorkoutId || ''); } catch (e) {}
+  if (selectedWorkoutId) rowChart.setMetric('spm');   // the graph that matters for a workout
+  refreshWorkoutUi();
+});
+
+populateWorkouts();
+try {
+  const saved = localStorage.getItem('rowerWorkout');
+  if (saved && getWorkout(saved)) { selectedWorkoutId = saved; woSelect.value = saved; rowChart.setMetric('spm'); }
+} catch (e) {}
+refreshWorkoutUi();
+</script>
+
+</body>
+</html>
