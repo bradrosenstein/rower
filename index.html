@@ -142,11 +142,32 @@
   .empty { color: #94a3b8; padding: 24px 8px; text-align: center; }
   .actions { display: flex; gap: 8px; margin-top: 16px; }
   .cleanup { margin-bottom: 12px; }
-  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 4px 0 0; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 0; }
   .tile { background: #1e293b; border-radius: 8px; padding: 4px 1px; text-align: center; min-width: 0; }
   .tile .label { font-size: 0.55rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-  .tile .value { font-size: 1.05rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tile .value { font-size: 1.15rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tile .sub { font-size: 0.55rem; color: #64748b; white-space: nowrap; }
+  .wo-pick { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  .wo-pick label { font-size: 0.8rem; color: #94a3b8; }
+  #workoutSelect {
+    flex: 1; min-width: 0; background: #1e293b; color: #e2e8f0;
+    border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 0.9rem;
+  }
+  #workoutSelect:disabled { opacity: 0.6; }
+  #woDesc { font-size: 0.72rem; color: #94a3b8; margin: 0 2px 2px; }
+  #woBar { background: #1e293b; border-radius: 10px; padding: 8px 10px; margin-top: 6px; }
+  .wo-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 0.95rem; }
+  .wo-top span:last-child { color: #94a3b8; font-weight: 500; font-size: 0.85rem; white-space: nowrap; }
+  .wo-mid { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: 4px 0 6px; }
+  .wo-l { display: block; font-size: 0.6rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .wo-mid b { font-size: 1.7rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .d-good { color: #4ade80; }
+  .d-mid { color: #fbbf24; }
+  .d-bad { color: #f87171; }
+  .d-dim { opacity: 0.5; }
+  .wo-prog { height: 4px; background: #0f172a; border-radius: 2px; overflow: hidden; }
+  #woFill { height: 100%; width: 0; background: #f472b6; }
+  .wo-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 0.72rem; color: #94a3b8; margin-top: 4px; }
   .diag-row { margin: 4px 0; }
   #diag {
     background: #0b1220;
@@ -201,13 +222,28 @@
 
   <button id="connectBtn">Connect to Rower</button>
 
+  <div class="wo-pick">
+    <label for="workoutSelect">Workout</label>
+    <select id="workoutSelect"></select>
+  </div>
+  <div id="woDesc" hidden></div>
+
   <div class="strip">
     <div class="tile"><div class="label">Dist</div><div class="value" id="distance">0</div><div class="sub">m</div></div>
     <div class="tile"><div class="label">Time</div><div class="value" id="elapsed">0:00</div><div class="sub">row</div></div>
     <div class="tile"><div class="label">Pace</div><div class="value" id="pace">--</div><div class="sub" id="paceAvg">avg --</div></div>
     <div class="tile"><div class="label">SPM</div><div class="value" id="strokeRate">--</div><div class="sub" id="strokeRateAvg">avg --</div></div>
-    <div class="tile"><div class="label">Watts</div><div class="value" id="power">--</div><div class="sub" id="powerAvg">avg --</div></div>
-    <div class="tile"><div class="label">Cal</div><div class="value" id="calories">0</div><div class="sub">kcal</div></div>
+  </div>
+
+  <div id="woBar" hidden>
+    <div class="wo-top"><span id="woSeg">--</span><span id="woLeft"></span></div>
+    <div class="wo-mid">
+      <div><span class="wo-l">Target</span><b id="woTarget">--</b></div>
+      <div><span class="wo-l">You</span><b id="woNow">--</b></div>
+      <div><span class="wo-l">Off by</span><b id="woDelta">--</b></div>
+    </div>
+    <div class="wo-prog"><div id="woFill"></div></div>
+    <div class="wo-foot"><span id="woNext"></span><span id="woAvg"></span></div>
   </div>
 
   <div class="chart-wrap">
@@ -219,7 +255,6 @@
     <div class="tabs" id="rowTabs">
       <button class="active" data-metric="pace">Pace</button>
       <button data-metric="spm">Stroke Rate</button>
-      <button data-metric="power">Power</button>
     </div>
     <canvas id="rowChart"></canvas>
   </div>
@@ -246,7 +281,6 @@
     <div class="tabs" id="detailTabs">
       <button class="active" data-metric="pace">Pace</button>
       <button data-metric="spm">Stroke Rate</button>
-      <button data-metric="power">Power</button>
     </div>
     <canvas id="detailChart"></canvas>
   </div>
@@ -360,27 +394,103 @@ async function dbDelete(store, key) {
 // Ask Chrome not to evict our data when storage is low (harmless if refused).
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
+// ---------- Preset workouts ----------
+// Edit freely. Each segment = { name, sec (length in seconds), spm (target stroke rate) }.
+const MAX_SPM = 40;          // hard ceiling: no target is ever set above this
+const ON_TARGET_SPM = 2;     // "on target" = within +/-2 strokes per minute
+const GRACE_S = 5;           // first 5 s of each segment don't count toward the average (time to change rate)
+const BURST_ROUNDS = 8;
+
+function burstSegments() {
+  const segs = [{ name: 'Warm-up', sec: 180, spm: 22 }];
+  for (let i = 1; i <= BURST_ROUNDS; i++) {
+    segs.push({ name: `BURST ${i}/${BURST_ROUNDS}`, sec: 30, spm: 36 });
+    if (i < BURST_ROUNDS) segs.push({ name: `Relax ${i}/${BURST_ROUNDS - 1}`, sec: 90, spm: 26 });
+  }
+  segs.push({ name: 'Cool-down', sec: 180, spm: 22 });
+  return segs;
+}
+function pyramidSegments() {
+  const up = [24, 26, 28, 30, 32, 34], down = [32, 30, 28, 26, 24];
+  const segs = [{ name: 'Warm-up', sec: 180, spm: 22 }];
+  up.forEach(r => segs.push({ name: `Climb · ${r} spm`, sec: 90, spm: r }));
+  down.forEach(r => segs.push({ name: `Descend · ${r} spm`, sec: 90, spm: r }));
+  segs.push({ name: 'Cool-down', sec: 180, spm: 22 });
+  return segs;
+}
+
+function prepareWorkout(w) {
+  let t = 0;
+  w.segments = w.segments.map(sg => {
+    const seg = { name: sg.name, spm: Math.min(sg.spm, MAX_SPM), start: t, end: t + sg.sec };
+    t += sg.sec;
+    return seg;
+  });
+  w.total = t;
+  w.minSpm = Math.min(...w.segments.map(x => x.spm));
+  w.maxSpm = Math.max(...w.segments.map(x => x.spm));
+  return w;
+}
+
+const WORKOUTS = [
+  { id: 'steady', name: 'Steady State',
+    desc: 'Warm up, then 14 min steady at 27 spm, then cool down.',
+    segments: [
+      { name: 'Warm-up', sec: 180, spm: 22 },
+      { name: 'Steady', sec: 840, spm: 27 },
+      { name: 'Cool-down', sec: 180, spm: 22 }
+    ] },
+  { id: 'bursts', name: 'Burst Intervals',
+    desc: `${BURST_ROUNDS} hard bursts (30 s at 36 spm), each followed by 90 s relaxed at 26 spm.`,
+    segments: burstSegments() },
+  { id: 'pyramid', name: 'Rate Pyramid',
+    desc: 'Climb from 24 to 34 spm in 90 s steps, then step back down.',
+    segments: pyramidSegments() }
+].map(prepareWorkout);
+
+let selectedWorkoutId = null;
+function getWorkout(id) { return id ? (WORKOUTS.find(w => w.id === id) || null) : null; }
+function activeWorkout() { return getWorkout(current ? current.workout : selectedWorkoutId); }
+function segmentAt(w, t) { return w.segments.find(sg => t >= sg.start && t < sg.end) || null; }
+
+// Rebuild the target "plan" from a saved row's samples (so saved rows keep the plan they were rowed against).
+function planFromSamples(samples) {
+  const plan = [];
+  samples.forEach((p, i) => {
+    if (p.target === null || p.target === undefined) return;
+    const next = samples[i + 1];
+    const end = next ? next.t : p.t + 1;
+    const last = plan[plan.length - 1];
+    if (last && last.spm === p.target && Math.abs(last.end - p.t) < 6) last.end = end;
+    else plan.push({ start: p.t, end, spm: p.target });
+  });
+  return plan.length ? plan : null;
+}
+
+const fmtMin = sec => (sec % 60 === 0 ? `${sec / 60}` : (sec / 60).toFixed(1)) + ' min';
+const fmtN1 = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const fmtSigned = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : '') + fmtN1(r); };
+
 // ---------- Session summary ----------
 function summarize(samples) {
   if (!samples.length) return null;
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  const nums = key => samples.map(s => s[key]).filter(v => v !== null && v !== undefined);
-  const paces = nums('pace'), spms = nums('spm'), powers = nums('power');
-  const dists = nums('distance'), cals = nums('calories');
-  const rowD = nums('distanceRow'), rowC = nums('caloriesRow');
+  const nums = key => samples.map(x => x[key]).filter(v => v !== null && v !== undefined);
+  const paces = nums('pace'), spms = nums('spm'), devs = nums('dev');
+  const dists = nums('distance'), rowD = nums('distanceRow');
   const distance = rowD.length ? rowD[rowD.length - 1] : (dists.length ? Math.max(...dists) - Math.min(...dists) : 0);
-  const calories = rowC.length ? rowC[rowC.length - 1] : (cals.length ? Math.max(...cals) - Math.min(...cals) : 0);
   const duration = samples[samples.length - 1].t;
   return {
     duration,
     distance,
-    calories,
     avgPace: distance > 0 && duration > 0 ? (duration / distance) * 500 : avg(paces),
     bestPace: paces.length ? Math.min(...paces) : null,
     avgSpm: avg(spms),
     maxSpm: spms.length ? Math.max(...spms) : null,
-    avgPower: avg(powers),
-    maxPower: powers.length ? Math.max(...powers) : null
+    // Workout tracking (null on free rows): how far off the target stroke rate
+    avgDev: devs.length ? avg(devs.map(d => Math.abs(d))) : null,      // average distance from target, in spm
+    biasDev: devs.length ? avg(devs) : null,                            // + = ran faster than target, - = slower
+    onTargetPct: devs.length ? 100 * devs.filter(d => Math.abs(d) <= ON_TARGET_SPM).length / devs.length : null
   };
 }
 
@@ -388,12 +498,13 @@ function summarize(samples) {
 // Rows are only added to History when YOU tap "Finish & save".
 // While rowing, a single hidden backup copy is kept so a crash or a closed
 // tab doesn't lose the row.
-let current = null;          // { id, startedAt, lastWall, samples: [] }
+let current = null;          // { id, startedAt, lastWall, samples: [], workout, distRel, prevDist }
 let lastRecorded = 0;
 let lastActiveAt = 0;
+let liveSpm = null;
 const IDLE_RECORD_MS = 5 * 60 * 1000;   // keep recording rests up to 5 min
 
-const isActiveSample = p => p.pace !== null || p.spm !== null || (p.power !== null && p.power > 0);
+const isActiveSample = p => p.pace !== null || p.spm !== null;
 
 async function saveDraft() {
   if (!current) return;
@@ -403,10 +514,9 @@ async function saveDraft() {
       id: current.id,
       startedAt: current.startedAt,
       lastWall: current.lastWall,
+      workout: current.workout,
       distRel: current.distRel,
-      calRel: current.calRel,
       prevDist: current.prevDist,
-      prevCal: current.prevCal,
       samples: current.samples
     });
   } catch (err) {
@@ -422,12 +532,18 @@ async function finishSession() {
 
   const sess = current;
   current = null;   // stop the backup writer first so it can't re-create the draft
-  const rec = { id: sess.id, finished: true, summary: summarize(samples), samples };
+  const wo = getWorkout(sess.workout);
+  const rec = {
+    id: sess.id, finished: true,
+    workout: sess.workout ? { id: sess.workout, name: wo ? wo.name : sess.workout } : null,
+    summary: summarize(samples), samples
+  };
   try {
     await dbPut(STORE, rec);
     await dbDelete(DRAFT, 'current');   // the hidden backup goes away once saved
     setSaveState('Saved ✓ — see History');
     log('Row saved.');
+    lockWorkoutPick(false);
     resetRowDisplay();
   } catch (err) {
     log(`Save failed: ${err && err.message}`);
@@ -443,12 +559,13 @@ async function discardSession() {
   current = null;
   try { await dbDelete(DRAFT, 'current'); } catch (e) {}
   setSaveState('Row discarded');
+  lockWorkoutPick(false);
   resetRowDisplay();
   rowChart.draw();
 }
 
-// The rower's own distance / calories keep counting from its last use, so the
-// display counts only what changes while THIS row is in progress.
+// The rower's own distance keeps counting from its last use, so the display
+// counts only what changes while THIS row is in progress.
 function accumulateRow(s) {
   if (!current) return;
   if (s.distance !== undefined) {
@@ -456,64 +573,112 @@ function accumulateRow(s) {
     current.distRel += s.distance >= current.prevDist ? s.distance - current.prevDist : s.distance;  // lower = rower was reset
     current.prevDist = s.distance;
   }
-  if (s.calories !== undefined) {
-    if (current.prevCal === null || current.prevCal === undefined) current.prevCal = s.calories;
-    current.calRel += s.calories >= current.prevCal ? s.calories - current.prevCal : s.calories;
-    current.prevCal = s.calories;
-  }
 }
 
-let avgs = { spm: null, power: null };
+let avgs = { spm: null, dev: null };
 function refreshAverages() {
-  const avgOf = key => {
-    let sum = 0, n = 0;
-    for (const p of (current ? current.samples : [])) {
-      const v = p[key];
-      if (v !== null && v !== undefined) { sum += v; n++; }
-    }
-    return n ? sum / n : null;
-  };
-  avgs = { spm: avgOf('spm'), power: avgOf('power') };
+  const samples = current ? current.samples : [];
+  let sSum = 0, sN = 0, dSum = 0, dN = 0;
+  for (const p of samples) {
+    if (p.spm !== null && p.spm !== undefined) { sSum += p.spm; sN++; }
+    if (p.dev !== null && p.dev !== undefined) { dSum += Math.abs(p.dev); dN++; }
+  }
+  avgs = { spm: sN ? sSum / sN : null, dev: dN ? dSum / dN : null };
 }
 
 function setText(id, v) { document.getElementById(id).textContent = v; }
 
+function updateWorkoutBar() {
+  const bar = document.getElementById('woBar');
+  const w = activeWorkout();
+  if (!w) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const delta = document.getElementById('woDelta');
+  const fill = document.getElementById('woFill');
+  delta.className = '';
+
+  if (!current) {   // chosen but not started yet
+    const first = w.segments[0];
+    setText('woSeg', `Ready: ${w.name}`);
+    setText('woLeft', `${fmtTime(w.total)} total`);
+    setText('woTarget', fmtN1(first.spm));
+    setText('woNow', '--');
+    setText('woDelta', '--');
+    setText('woNext', `Starts with ${first.name} at ${first.spm} spm`);
+    setText('woAvg', '');
+    fill.style.width = '0%';
+    return;
+  }
+
+  const last = current.samples.length ? current.samples[current.samples.length - 1] : null;
+  const t = last ? last.t : 0;
+  fill.style.width = Math.min(100, (t / w.total) * 100) + '%';
+  setText('woAvg', avgs.dev !== null ? `avg off ${avgs.dev.toFixed(1)} spm` : 'avg off --');
+
+  const idx = w.segments.findIndex(sg => t >= sg.start && t < sg.end);
+  if (idx === -1) {   // past the end of the plan
+    setText('woSeg', 'Workout complete ✓');
+    setText('woLeft', '');
+    setText('woTarget', '--');
+    setText('woNow', liveSpm !== null ? fmtN1(liveSpm) : '--');
+    setText('woDelta', '--');
+    setText('woNext', 'Tap Finish & save, or keep rowing');
+    return;
+  }
+  const seg = w.segments[idx];
+  const next = w.segments[idx + 1];
+  setText('woSeg', seg.name);
+  setText('woLeft', `${fmtTime(Math.ceil(seg.end - t))} left`);
+  setText('woTarget', fmtN1(seg.spm));
+  setText('woNow', liveSpm !== null ? fmtN1(liveSpm) : '--');
+  if (liveSpm !== null) {
+    const d = liveSpm - seg.spm;
+    setText('woDelta', fmtSigned(d));
+    const a = Math.abs(d);
+    delta.className = (a <= ON_TARGET_SPM ? 'd-good' : a <= 4 ? 'd-mid' : 'd-bad') + (t - seg.start < GRACE_S ? ' d-dim' : '');
+  } else {
+    setText('woDelta', '--');
+  }
+  setText('woNext', next ? `Next: ${next.name} at ${next.spm} spm` : 'Last segment');
+}
+
 function updateDisplay(live) {
   if (live) {   // instantaneous values from the latest packet
-    if (live.spm !== undefined) setText('strokeRate', live.spm > 0 ? live.spm.toFixed(1) : '--');
+    if (live.spm !== undefined) {
+      liveSpm = live.spm > 0 ? live.spm : null;
+      setText('strokeRate', liveSpm !== null ? live.spm.toFixed(1) : '--');
+    }
     if (live.pace !== undefined) setText('pace', live.pace > 0 && live.pace < 600 ? fmtPace(live.pace) : '--');
-    if (live.power !== undefined) setText('power', live.power);
   }
   const last = current && current.samples.length ? current.samples[current.samples.length - 1] : null;
   const dist = current ? current.distRel : 0;
   const t = last ? last.t : 0;
   setText('distance', Math.round(dist));
-  setText('calories', Math.round(current ? current.calRel : 0));
   setText('elapsed', fmtTime(t));
   setText('paceAvg', dist >= 10 && t > 0 ? `avg ${fmtPace((t / dist) * 500)}` : 'avg --');
   setText('strokeRateAvg', avgs.spm !== null ? `avg ${avgs.spm.toFixed(0)}` : 'avg --');
-  setText('powerAvg', avgs.power !== null ? `avg ${Math.round(avgs.power)}` : 'avg --');
+  updateWorkoutBar();
 }
 
 function resetRowDisplay() {
-  avgs = { spm: null, power: null };
-  updateDisplay(null);   // no current row -> distance, time, calories back to zero
+  avgs = { spm: null, dev: null };
+  updateDisplay(null);   // no current row -> distance and time back to zero
 }
 
 function recordSample(s) {
   const now = Date.now();
   const pace = s.pace > 0 && s.pace < 600 ? s.pace : null;
   const spm = s.spm > 0 ? s.spm : null;
-  const power = s.power !== undefined ? s.power : null;
-  const active = pace !== null || spm !== null || (power !== null && power > 0);
+  const active = pace !== null || spm !== null;
   if (active) lastActiveAt = now;
 
   if (!current) {
     if (!active) return;       // don't start a row from an idle machine
-    current = { id: now, startedAt: now, lastWall: 0, samples: [], distRel: 0, calRel: 0, prevDist: null, prevCal: null };
+    current = { id: now, startedAt: now, lastWall: 0, samples: [], workout: selectedWorkoutId, distRel: 0, prevDist: null };
     lastRecorded = 0;
-    setSaveState('Row in progress — tap Finish & save when done');
-    log('Row started.');
+    lockWorkoutPick(true);
+    setSaveState(current.workout ? 'Workout started — tap Finish & save when done' : 'Row in progress — tap Finish & save when done');
+    log(current.workout ? `Row started (workout: ${current.workout}).` : 'Row started.');
   } else if (!active && now - lastActiveAt > IDLE_RECORD_MS) {
     return;                    // long idle: stop recording until you row again
   }
@@ -529,12 +694,21 @@ function recordSample(s) {
   const t = prev ? Math.round((prev.t + Math.min(gap, 5)) * 10) / 10 : 0;
   current.lastWall = now;
 
+  // Workout: what the target stroke rate is right now, and how far off we are.
+  let target = null, dev = null;
+  const w = getWorkout(current.workout);
+  if (w) {
+    const seg = segmentAt(w, t);
+    if (seg) {
+      target = seg.spm;
+      if (spm !== null && t - seg.start >= GRACE_S) dev = Math.round((spm - seg.spm) * 10) / 10;
+    }
+  }
+
   current.samples.push({
-    t, pace, spm, power,
+    t, pace, spm, target, dev,
     distance: s.distance !== undefined ? s.distance : null,
-    calories: s.calories !== undefined ? s.calories : null,
-    distanceRow: current.distRel,
-    caloriesRow: current.calRel
+    distanceRow: current.distRel
   });
   refreshAverages();
   rowChart.draw();
@@ -548,8 +722,11 @@ function recordSample(s) {
     const d = await dbGet(DRAFT, 'current');
     if (d && d.samples && d.samples.length && !current) {
       current = { id: d.id, startedAt: d.startedAt, lastWall: d.lastWall || 0, samples: d.samples,
-                  distRel: d.distRel || 0, calRel: d.calRel || 0,
-                  prevDist: d.prevDist === undefined ? null : d.prevDist, prevCal: d.prevCal === undefined ? null : d.prevCal };
+                  workout: d.workout || null,
+                  distRel: d.distRel || 0, prevDist: d.prevDist === undefined ? null : d.prevDist };
+      selectedWorkoutId = current.workout;
+      woSelect.value = current.workout || '';
+      lockWorkoutPick(true);
       setSaveState(`Unsaved row from ${fmtDate(d.id)} — tap Finish & save or Discard`);
       refreshAverages();
       updateDisplay(null);
@@ -676,12 +853,13 @@ document.getElementById('diagBtn').addEventListener('click', runDiagnostics);
 
 // ---------- Charts ----------
 const METRICS = {
-  pace:  { color: '#38bdf8', invert: true,  fmt: fmtPace },           // faster pace plots higher
-  spm:   { color: '#4ade80', invert: false, fmt: v => v.toFixed(0) },
-  power: { color: '#fbbf24', invert: false, fmt: v => v.toFixed(0) }
+  pace: { color: '#38bdf8', invert: true,  fmt: fmtPace },           // faster pace plots higher
+  spm:  { color: '#4ade80', invert: false, fmt: v => v.toFixed(0) }
 };
 
-function makeChart(canvasId, tabsId, getSamples, emptyMsg) {
+// getPlan() returns the workout's target segments ({start,end,spm}) or null.
+// On the Stroke Rate tab the plan is drawn as a dashed target line with a +/-2 band.
+function makeChart(canvasId, tabsId, getSamples, emptyMsg, getPlan) {
   const canvas = document.getElementById(canvasId);
   let metric = 'pace';
 
@@ -701,8 +879,14 @@ function makeChart(canvasId, tabsId, getSamples, emptyMsg) {
     const pts = getSamples()
       .filter(p => p[metric] !== null && p[metric] !== undefined)
       .map(p => ({ x: p.t, y: p[metric] }));
+    const plan = getPlan ? getPlan() : null;
+    const hasPlan = !!(plan && plan.length);
+    const showPlan = hasPlan && metric === 'spm';
 
-    if (pts.length < 2) {
+    const ys = pts.map(p => p.y);
+    if (showPlan) plan.forEach(sg => { ys.push(sg.spm - ON_TARGET_SPM, sg.spm + ON_TARGET_SPM); });
+
+    if (ys.length < 2) {
       ctx.fillStyle = '#64748b';
       ctx.textAlign = 'center';
       ctx.fillText(emptyMsg, w / 2, h / 2);
@@ -710,14 +894,13 @@ function makeChart(canvasId, tabsId, getSamples, emptyMsg) {
     }
 
     const pad = { l: 44, r: 10, t: 10, b: 24 };
-    const ys = pts.map(p => p.y);
     let minY = Math.min(...ys);
     let maxY = Math.max(...ys);
     if (minY === maxY) { minY -= 1; maxY += 1; }
     const margin = (maxY - minY) * 0.1;
     minY -= margin;
     maxY += margin;
-    const maxX = Math.max(pts[pts.length - 1].x, 10);
+    const maxX = Math.max(pts.length ? pts[pts.length - 1].x : 0, hasPlan ? plan[plan.length - 1].end : 0, 10);
 
     const px = x => pad.l + (x / maxX) * (w - pad.l - pad.r);
     const py = y => {
@@ -747,32 +930,65 @@ function makeChart(canvasId, tabsId, getSamples, emptyMsg) {
       ctx.fillText(fmtTime(maxX * f), Math.min(Math.max(x, pad.l + 10), w - pad.r - 10), h - 6);
     });
 
-    ctx.strokeStyle = m.color;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    pts.forEach((p, i) => {
-      const x = px(p.x);
-      const y = py(p.y);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+    if (showPlan) {
+      plan.forEach(sg => {     // +/- band around each target
+        const x0 = px(sg.start), x1 = px(sg.end);
+        const yTop = py(sg.spm + ON_TARGET_SPM), yBot = py(sg.spm - ON_TARGET_SPM);
+        ctx.fillStyle = 'rgba(244,114,182,0.13)';
+        ctx.fillRect(x0, yTop, x1 - x0, yBot - yTop);
+      });
+      ctx.strokeStyle = '#f472b6';     // dashed target line
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      plan.forEach((sg, i) => {
+        const x0 = px(sg.start), x1 = px(sg.end), y = py(sg.spm);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f472b6';
+      ctx.textAlign = 'right';
+      ctx.fillText(`- - target (±${ON_TARGET_SPM})`, w - pad.r, pad.t + 10);
+    }
+
+    if (pts.length >= 2) {
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = px(p.x);
+        const y = py(p.y);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  function setMetric(next) {
+    metric = next;
+    document.querySelectorAll(`#${tabsId} button`).forEach(b => b.classList.toggle('active', b.dataset.metric === next));
+    draw();
   }
 
   document.querySelectorAll(`#${tabsId} button`).forEach(btn => {
-    btn.addEventListener('click', () => {
-      metric = btn.dataset.metric;
-      document.querySelectorAll(`#${tabsId} button`).forEach(b => b.classList.toggle('active', b === btn));
-      draw();
-    });
+    btn.addEventListener('click', () => setMetric(btn.dataset.metric));
   });
 
-  return { draw };
+  return { draw, setMetric };
 }
 
-const rowChart = makeChart('rowChart', 'rowTabs', () => (current ? current.samples : []), 'Start rowing to see the graph');
+const rowChart = makeChart('rowChart', 'rowTabs',
+  () => (current ? current.samples : []),
+  'Start rowing to see the graph',
+  () => { const w = activeWorkout(); return w ? w.segments : null; });
 let detailSession = null;
-const detailChart = makeChart('detailChart', 'detailTabs', () => (detailSession ? detailSession.samples : []), 'Not enough data');
+const detailChart = makeChart('detailChart', 'detailTabs',
+  () => (detailSession ? detailSession.samples : []),
+  'Not enough data',
+  () => (detailSession ? planFromSamples(detailSession.samples) : null));
 
 window.addEventListener('resize', () => { rowChart.draw(); detailChart.draw(); });
 
@@ -817,9 +1033,11 @@ async function loadHistory() {
     const div = document.createElement('div');
     div.className = 'item';
     const pace = s.avgPace ? fmtPace(s.avgPace) + ' /500m' : '--';
+    const wo = rec.workout ? ` · ${rec.workout.name}` : '';
+    const off = rec.workout && s.avgDev !== null && s.avgDev !== undefined ? ` · off ${s.avgDev.toFixed(1)} spm` : '';
     div.innerHTML =
       `<div class="top"><span>${fmtDate(rec.id)}</span><span>${Math.round(s.distance || 0)} m</span></div>` +
-      `<div class="meta">${fmtTime(s.duration || 0)} · avg ${pace}${rec.finished ? '' : ' · unfinished'}</div>`;
+      `<div class="meta">${fmtTime(s.duration || 0)} · avg ${pace}${wo}${off}${rec.finished ? '' : ' · unfinished'}</div>`;
     div.addEventListener('click', () => openDetail(rec.id));
     listEl.appendChild(div);
   });
@@ -838,7 +1056,7 @@ function openDetail(id) {
   if (!rec) return;
   detailSession = rec;
   const s = rec.summary || {};
-  document.getElementById('detailTitle').textContent = fmtDate(rec.id);
+  document.getElementById('detailTitle').textContent = fmtDate(rec.id) + (rec.workout ? ` · ${rec.workout.name}` : '');
   const fmtN = (v, d = 0) => (v === null || v === undefined ? '--' : v.toFixed(d));
   const cards = [
     ['Duration', fmtTime(s.duration || 0)],
@@ -846,13 +1064,16 @@ function openDetail(id) {
     ['Avg Pace', s.avgPace ? fmtPace(s.avgPace) : '--'],
     ['Best Pace', s.bestPace ? fmtPace(s.bestPace) : '--'],
     ['Avg Stroke Rate', fmtN(s.avgSpm, 1)],
-    ['Max Stroke Rate', fmtN(s.maxSpm, 1)],
-    ['Avg Power', `${fmtN(s.avgPower)} W`],
-    ['Max Power', `${fmtN(s.maxPower)} W`]
+    ['Max Stroke Rate', fmtN(s.maxSpm, 1)]
   ];
-  document.getElementById('detailStats').innerHTML =
-    cards.map(([l, v]) => `<div class="card"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('') +
-    `<div class="card" style="grid-column: span 2"><div class="label">Calories</div><div class="value">${Math.round(s.calories || 0)}</div></div>`;
+  let html = cards.map(([l, v]) => `<div class="card"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+  if (rec.workout) {
+    const has = s.avgDev !== null && s.avgDev !== undefined;
+    html += `<div class="card"><div class="label">Avg off target</div><div class="value">${has ? s.avgDev.toFixed(1) + ' spm' : '--'}</div></div>`;
+    html += `<div class="card"><div class="label">On target (±${ON_TARGET_SPM})</div><div class="value">${has ? Math.round(s.onTargetPct) + '%' : '--'}</div></div>`;
+    html += `<div class="card" style="grid-column: span 2"><div class="label">Average vs target (+ faster / − slower)</div><div class="value">${has ? fmtSigned(s.biasDev) + ' spm' : '--'}</div></div>`;
+  }
+  document.getElementById('detailStats').innerHTML = html;
   showView('detail');
 }
 
@@ -884,9 +1105,9 @@ document.getElementById('exportBtn').addEventListener('click', async () => {
 
 document.getElementById('csvBtn').addEventListener('click', () => {
   if (!detailSession) return;
-  const rows = ['seconds,pace_sec_per_500m,stroke_rate_spm,power_w,distance_m,calories'];
+  const rows = ['seconds,pace_sec_per_500m,stroke_rate_spm,target_spm,off_target_spm,distance_m'];
   detailSession.samples.forEach(p => {
-    rows.push([p.t, p.pace, p.spm, p.power, p.distanceRow !== undefined ? p.distanceRow : p.distance, p.caloriesRow !== undefined ? p.caloriesRow : p.calories].map(v => (v === null || v === undefined ? '' : v)).join(','));
+    rows.push([p.t, p.pace, p.spm, p.target, p.dev, p.distanceRow !== undefined ? p.distanceRow : p.distance].map(v => (v === null || v === undefined ? '' : v)).join(','));
   });
   downloadFile(`row-${dateStamp(detailSession.id)}-${detailSession.id}.csv`, rows.join('\n'), 'text/csv');
 });
@@ -1011,11 +1232,9 @@ function parseRowerData(dataView) {
     offset += 2;
   }
 
-  // Bit 5: Instantaneous Power present (sint16, watts)
+  // Bit 5: Instantaneous Power present (sint16, watts) — skipped, not used
   if (flags & 0x0020) {
-    const power = dataView.getInt16(offset, true);
     offset += 2;
-    sample.power = power;
   }
 
   // Bit 6: Average Power present
@@ -1028,13 +1247,11 @@ function parseRowerData(dataView) {
     offset += 2;
   }
 
-  // Bit 8: Total Energy / Energy per Hour / Energy per Minute present
+  // Bit 8: Total Energy / Energy per Hour / Energy per Minute present — skipped, not used
   if (flags & 0x0100) {
-    const totalEnergy = dataView.getUint16(offset, true);
-    offset += 2;
+    offset += 2; // total energy
     offset += 2; // energy per hour
     offset += 1; // energy per minute
-    sample.calories = totalEnergy;
   }
 
   // Bit 9: Heart Rate present
@@ -1057,7 +1274,55 @@ function parseRowerData(dataView) {
   updateDisplay(sample);
 }
 
-rowChart.draw();
+// ---------- Workout picker ----------
+const woSelect = document.getElementById('workoutSelect');
+const woDescEl = document.getElementById('woDesc');
+
+function populateWorkouts() {
+  woSelect.innerHTML = '';
+  const free = document.createElement('option');
+  free.value = '';
+  free.textContent = 'Free row (no workout)';
+  woSelect.appendChild(free);
+  WORKOUTS.forEach(w => {
+    const o = document.createElement('option');
+    o.value = w.id;
+    o.textContent = `${w.name} · ${fmtMin(w.total)}`;
+    woSelect.appendChild(o);
+  });
+}
+
+function lockWorkoutPick(locked) {
+  woSelect.disabled = locked;
+  refreshWorkoutUi();
+}
+
+function refreshWorkoutUi() {
+  const w = getWorkout(selectedWorkoutId);
+  const locked = woSelect.disabled;
+  if (w && !locked) {
+    woDescEl.textContent = `${w.desc} (${fmtMin(w.total)} · ${w.minSpm}–${w.maxSpm} spm)`;
+    woDescEl.hidden = false;
+  } else {
+    woDescEl.hidden = true;
+  }
+  updateWorkoutBar();
+  rowChart.draw();
+}
+
+woSelect.addEventListener('change', () => {
+  selectedWorkoutId = woSelect.value || null;
+  try { localStorage.setItem('rowerWorkout', selectedWorkoutId || ''); } catch (e) {}
+  if (selectedWorkoutId) rowChart.setMetric('spm');   // the graph that matters for a workout
+  refreshWorkoutUi();
+});
+
+populateWorkouts();
+try {
+  const saved = localStorage.getItem('rowerWorkout');
+  if (saved && getWorkout(saved)) { selectedWorkoutId = saved; woSelect.value = saved; rowChart.setMetric('spm'); }
+} catch (e) {}
+refreshWorkoutUi();
 </script>
 
 </body>
